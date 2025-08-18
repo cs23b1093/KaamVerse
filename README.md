@@ -1,36 +1,114 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# SAAS Product Dashboard
 
-## Getting Started
+Opinionated Next.js 14 + Supabase template with authenticated navbar gating and a responsive project dashboard.
 
-First, run the development server:
+## Key files
+
+- [app/layout.tsx](app/layout.tsx)
+- [app/dashboard/page.tsx](app/dashboard/page.tsx)
+- [components/nav-gate.tsx](components/nav-gate.tsx)
+- [components/hide-on-path.tsx](components/hide-on-path.tsx)
+- [supabase/supabase.setup/db.tsx](supabase/supabase.setup/db.tsx)
+
+## Features
+
+- Auth-gated navbar: hidden on /signin and /login and when logged out.
+- Responsive dashboard with Recently Opened and searchable grid.
+- Centralized Supabase client configured once in [supabase/supabase.setup/db.tsx](supabase/supabase.setup/db.tsx).
+- Shadcn/ui components installed for core UI primitives.
+- Strict TypeScript + ESLint.
+
+## Requirements
+
+- Node 18+
+- Supabase project with OAuth providers configured (Google/GitHub)
+
+## Setup
+
+1. Install deps
+
+```bash
+npm install
+```
+
+2. Environment variables
+
+Create .env.local at project root:
+
+```env
+NEXT_PUBLIC_SUPABASE_URL=...
+NEXT_PUBLIC_SUPABASE_ANON_KEY=...
+```
+
+3. Run dev server
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Project structure
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```text
+app/
+  layout.tsx          # global shell and navbar gating
+  page.tsx            # landing
+  dashboard/...
+  signin/...
+  login/...
+components/
+  nav-gate.tsx        # auth session gate for navbar
+  hide-on-path.tsx    # route-based visibility gate
+  ui/...
+supabase/
+  supabase.setup/db.tsx
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Auth model
 
-## Learn More
+- Navbar is composed via route gate then auth gate.
+- Route gate hides on ['/signin','/login'].
+- Auth gate renders when a Supabase session exists.
+- See [components/nav-gate.tsx](components/nav-gate.tsx) and [components/hide-on-path.tsx](components/hide-on-path.tsx).
 
-To learn more about Next.js, take a look at the following resources:
+## Dashboard UX
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- LRU recently opened (max 6), deduped by project id.
+- Project grid supports search by name, description, tags.
+- Defensive render for nullish fields.
+- See [app/dashboard/page.tsx](app/dashboard/page.tsx).
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Scripts
 
-## Deploy on Vercel
+```bash
+npm run dev     # start next dev server
+npm run build   # build production
+npm run start   # start production server
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Linting and formatting
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```bash
+npm run lint
+```
+
+## Deployment
+
+- Vercel (recommended). Configure env vars in project settings.
+- Supabase URL and Anon key must be provided as NEXT_PUBLIC_*.
+
+## Troubleshooting
+
+- Navbar visible on auth pages?
+  - Confirm paths list in [components/hide-on-path.tsx](components/hide-on-path.tsx) includes '/signin' and '/login'.
+- Navbar visible while logged out?
+  - Confirm [components/nav-gate.tsx](components/nav-gate.tsx) subscription and getUser work, and env vars are set.
+- Dashboard empty?
+  - Verify 'projects' table and 'user_id' filter; env vars configured.
+
+## Contributing
+
+- Standard PR flow, conventional commits.
+
+## License
+
+MIT
