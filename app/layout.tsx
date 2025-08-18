@@ -1,6 +1,27 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
+import { NavigationMenuDemo } from "@/app/navbar/page";
+import { HideOnPath } from "@/components/hide-on-path";
+import { NavGate } from "@/components/nav-gate";
+
+/*
+  Global shell
+
+  Ownership:
+  - Fonts + global CSS.
+  - Top-level chrome (navbar) visibility. Decision is purely client-side to
+    avoid SSR/CSR disagreement.
+
+  Strategy:
+  - Route gate first: hide chrome on explicit public routes (/signin, /login).
+  - Session gate next: only render chrome for authenticated sessions.
+  - Keep concerns decoupled; composition reads left-to-right and debugs easily.
+
+  Invariants:
+  - Do not add SSR conditionals for navbar visibility in this file.
+  - If adding more public routes, extend HideOnPath paths only.
+*/
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -24,10 +45,15 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
-      >
-        {children}
+      <body className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
+        {/* Chrome = HideOnPath(route) → NavGate(session). Order matters. */}
+        <HideOnPath paths={["/signin", "/login"]}>
+          <NavGate>
+            <NavigationMenuDemo />
+          </NavGate>
+        </HideOnPath>
+
+        <main className="min-h-screen">{children}</main>
       </body>
     </html>
   );
