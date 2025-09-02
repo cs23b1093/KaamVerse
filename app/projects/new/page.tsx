@@ -186,7 +186,7 @@ export default function NewProject() {
           break;
         case 'owner':
           if (!owner.trim()) error = 'Owner is required';
-          break;
+            break;
         default:
           break;
       }

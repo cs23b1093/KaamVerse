@@ -39,7 +39,7 @@ export default function SignIn() {
                     router.push('/dashboard');
                 }
             } catch (error) {
-                console.error('Unexpected Error Occured! ', error);
+                console.error('Unexpected Error Occur! ', error);
             } finally {
                 setCheckAuth(false);
             }

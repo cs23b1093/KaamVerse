@@ -1,18 +1,4 @@
 'use client'
-/*
-  Dashboard (client)
-
-  Summary
-  - Auth-gated workspace home. Renders “Recently Opened” (LRU, max 6) and a searchable projects grid.
-
-  Invariants
-  - Redirect to /signin if session is absent.
-  - Defensive null handling for all project fields (backend may evolve).
-
-  Trade-offs
-  - Client-side session read to avoid SSR hydration drift for conditional chrome.
-  - No implicit SWR cache coupling; single source of truth is Supabase.
-*/
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
@@ -30,6 +16,7 @@ import {
 } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { useAuth } from '@/components/user-provider';
 
 type Project = {
   id: string;
@@ -45,39 +32,40 @@ type Project = {
 export default function Dashboard() {
   const router = useRouter();
   const [projects, setProjects] = useState<Project[]>([]);
-  const [loading, setLoading] = useState<boolean>(false);
+  const [loadingItems, setLoadingItems] = useState<boolean>(false);
   const [recentlyViewed, setRecentlyViewed] = useState<Project[]>([]);
   const [recentlyViewedLoading, setRecentlyViewedLoading] = useState<boolean>(false);
   const [openedProject, setOpenedProject] = useState<Project | null>(null);
   const [query, setQuery] = useState('');
+  const { user, loading } = useAuth();
 
   useEffect(() => {
-    setLoading(true);
-    const init = async () => {
-      try {
-        const { data: { user }, error } = await supabase.auth.getUser();
-        if (error) console.error(error);
-        if (!user) {
-          router.push('/signin');
-          return;
-        }
-        await getProjects(user.id);
-      } catch (err) {
-        console.error(err);
-      } finally {
-        setLoading(false);
+      setLoadingItems(true);
+      const checkAuth = async () => {
+        try {
+            if (!user && loading != true) router.push('/auth/signin');
+        } catch (error) {
+            console.error(`Error: ${error}`);
+          } finally {
+          setLoadingItems(false);
+            }
       }
-    };
-    init();
-  }, [router]);
+      checkAuth();
+  }, [router, user, loading])
 
-  const getProjects = async (userId: string) => {
+  useEffect(() => {
+    getProjects();
+  })
+
+  setTimeout(() => {}, 300);
+
+  const getProjects = async () => {
     try {
       const { data, error } = await supabase
         .from('projects')
         .select('*')
         .order('created_at', { ascending: false })
-        .eq('user_id', userId);
+        .eq('user_id', user?.id);
 
       if (error) throw error;
       setProjects((data as Project[]) || []);
@@ -90,8 +78,8 @@ export default function Dashboard() {
     if (!openedProject) return;
     setRecentlyViewedLoading(true);
     setRecentlyViewed((prev) => {
-      const next = [openedProject, ...prev.filter((p) => p.id !== openedProject.id)];
-      return next.slice(0, 6);
+        const next = [openedProject, ...prev.filter((p) => p.id !== openedProject.id)];
+        return next.slice(0, 6);
     });
     setRecentlyViewedLoading(false);
   }, [openedProject]);
@@ -114,7 +102,7 @@ export default function Dashboard() {
     return 'bg-muted text-muted-foreground'; // Theme-safe fallback for unreadable badges across skins.
   };
 
-  if (loading) {
+  if (loadingItems) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-background to-muted/20 p-4">
         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />

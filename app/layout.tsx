@@ -4,6 +4,8 @@ import "./globals.css";
 import { NavigationMenuDemo } from "@/app/navbar/page";
 import { HideOnPath } from "@/components/hide-on-path";
 import { NavGate } from "@/components/nav-gate";
+import { ThemeProvider } from "@/components/theme-provider"
+
 
 /*
   Global shell
@@ -45,16 +47,23 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
-        {/* Chrome = HideOnPath(route) → NavGate(session). Order matters. */}
-        <HideOnPath paths={["/signin", "/login"]}>
-          <NavGate>
-            <NavigationMenuDemo />
-          </NavGate>
-        </HideOnPath>
+      <ThemeProvider
+            attribute="class"
+            defaultTheme="system"
+            enableSystem
+            disableTransitionOnChange
+          >
+        <body className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
+          {/* Chrome = HideOnPath(route) → NavGate(session). Order matters. */}
+          <HideOnPath paths={["/signin", "/login"]}>
+            <NavGate>
+              <NavigationMenuDemo />
+            </NavGate>
+          </HideOnPath>
 
-        <main className="min-h-screen">{children}</main>
-      </body>
+          <main className="min-h-screen">{children}</main>
+        </body>
+      </ThemeProvider>
     </html>
   );
 }

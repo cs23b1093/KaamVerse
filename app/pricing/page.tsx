@@ -1,7 +1,4 @@
 'use client'
-// import { useState, useEffect } from "react"
-// import { useRouter } from "next/router"
-// import supabase from "@/supabase/supabase.setup/db"
 import {
     Card,
     CardContent,
@@ -16,7 +13,6 @@ interface featureProps {
     inactive?: boolean
     light?: boolean
 }
-
 
 function Feature({ text, inactive, light }: featureProps) {
   return (

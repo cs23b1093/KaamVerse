@@ -1,63 +1,67 @@
-import supabase from "@/supabase/supabase.setup/db";
 import { useEffect, useState } from "react";
+import supabase from "@/supabase/supabase.setup/db";
+import type { Session } from "@supabase/supabase-js";
 
-interface User {
-    id: string
-    full_name: string,
-    email: string,
-    avatar_url: string,
+interface CustomUser {
+  id: string;
+  fullName: string | '';
+  avatar_url: string | '';
+  email: string | null;
 }
 
-interface userContextType {
-    user: User,
-    Loading: boolean,
-    signOut: () => Promise<void>
+interface UseAuth {
+  user: CustomUser | null;
+  session: Session | null;
+  loading: boolean | false;
+  signOut: () => Promise<void>;
 }
 
-export function useUser() {
-    const [loggedUser, setLoggedUser] = useState<User>({
-        id: '',
-        full_name: '',
-        email: '',
-        avatar_url: ''
+function mapToCustomUser(session: Session | null): CustomUser | null {
+  if (!session?.user) return null;
+
+  const { id, email, user_metadata } = session.user;
+
+  return {
+    id,
+    email: email ?? null,
+    fullName: user_metadata?.full_name ?? null,  
+    avatar_url: user_metadata?.avatar_url ?? null,
+  };
+}
+
+export function useAuth(): UseAuth {
+  const [user, setUser] = useState<CustomUser | null>(null);
+  const [session, setSession] = useState<Session | null>(null);
+  const [loading, setLoading] = useState<boolean>(true);
+
+  useEffect(() => {
+    const initSession = async () => {
+      setLoading(true);
+      const { data, error } = await supabase.auth.getSession();
+      if (!error) {
+        setSession(data.session ?? null);
+        setUser(mapToCustomUser(data.session));
+      }
+      setLoading(false);
+    };
+
+    initSession();
+
+    const { data: authListener } = supabase.auth.onAuthStateChange((_event, session) => {
+      setSession(session);
+      setUser(mapToCustomUser(session));
     });
-    const [signOut, setSignOut] = useState(false);
-    const [Loading, setLoading] = useState<boolean>(false);
-    const [userContext, setUserContext] = useState<userContextType | null>(null)
-    
-    useEffect(() => {
-        fetchUser();
-    }, [])
 
-    const fetchUser = async () => {
-        const { data: { user }, error: fetchError } = await supabase.auth.getUser();
-        if(fetchError) throw fetchError;
-        setLoggedUser({
-            id: user?.id || '',
-            full_name: user?.user_metadata.full_name || '',
-            email: user?.email || '',
-            avatar_url: user?.user_metadata.avatar_url || ''
-        })
-    }
+    return () => {
+      authListener.subscription.unsubscribe();
+    };
+  }, []);
 
-    // SignOut user
-    const signOutUser = async() => {
-        setLoading(true);
-        try {
-            const { error: signOutError } = await supabase.auth.signOut();
-            if(signOutError) throw signOutError;
-            setSignOut(true);
+  const signOut = async () => {
+    await supabase.auth.signOut();
+    setUser(null);
+    setSession(null);
+  };
 
-        } catch (error) {
-            console.error('error: ', error);
-        } finally {
-            setLoading(true);
-        }
-    }
-    setUserContext({
-        user: loggedUser,
-        Loading,
-        signOut: signOutUser
-    })
-    return userContext;
+  return { user, session, loading, signOut };
 }

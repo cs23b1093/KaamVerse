@@ -13,56 +13,28 @@ import { Button } from "@/components/ui/button"
 import { useRouter } from "next/navigation";
 import supabase from '@/supabase/supabase.setup/db'
 import { Github, Chrome } from 'lucide-react';
-import { useUser } from "@/components/user-provider";
-
-interface User {
-  id: string
-  full_name: string,
-  email: string,
-  avatar_url: string,
-}
+import { useAuth } from '@/components/user-provider';
 
 export default function SignIn() {
-    const [user, setUser] = useState<User | null>({
-      id: '',
-      full_name: '',
-      email: '',
-      avatar_url: ''
-    });
-    const [authError, setAuthError] = useState<string>("");
-    const [checkingAuth, setCheckAuth] = useState(false);
+    const [loadingItems, setLoadingItems] = useState<boolean>(false);
     const router = useRouter();
+    const { user, loading } = useAuth();
     
-    useEffect(() => {
-      // Check if we have OAuth tokens in the URL
-      const hash = window.location.hash;
-      if (hash.includes('access_token')) {
-        // We have OAuth tokens, redirect to dashboard
-        router.push('/dashboard');
-        return;
-      }
-      
-      const CheckAuth = () => {
-        setCheckAuth(true);
-        try {
-          const data = useUser();
-          if(!data) throw new Error('No user data');
-          setUser({
-            id: data.user.id,
-            full_name: data.user.full_name,
-            email: data.user.email,
-            avatar_url: data.user.avatar_url
-          });
-        } catch (error) {
-          console.error(error);
-        } finally {
-          setCheckAuth(false);
+      useEffect(() => {
+        setLoadingItems(true);
+        const checkAuth = async () => {
+          try {
+              if (!user && loading != true) router.push('/auth/signin');
+          } catch (error) {
+              console.error(`Error: ${error}`);
+            } finally {
+            setLoadingItems(true);
+              }
         }
-      }
-      CheckAuth();
-    }, [router])
+        checkAuth();
+  }, [router, user, loading])
 
-    if (checkingAuth) {
+    if (loading) {
       return (
         <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-background to-muted/20 p-4">
           <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
@@ -89,7 +61,7 @@ export default function SignIn() {
     }
   };
 
-  if(checkingAuth) {
+  if(loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-background to-muted/20 p-4">
           <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
