@@ -24,7 +24,7 @@ export default function SignIn() {
         setLoadingItems(true);
         const checkAuth = async () => {
           try {
-              if (!user && loading != true) router.push('/auth/signin');
+              if (!user && loading != true) router.push('/user/auth/signin');
           } catch (error) {
               console.error(`Error: ${error}`);
             } finally {

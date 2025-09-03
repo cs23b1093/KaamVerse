@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import { Skeleton } from '@/components/ui/skeleton';
 import supabase from '@/supabase/supabase.setup/db';
 import { Clock, Plus, Search } from 'lucide-react';
@@ -27,6 +27,7 @@ type Project = {
   priority?: string | null;
   owner?: string | null;
   tags?: string[] | null;
+  projectSlug?: string | null;
 };
 
 export default function Dashboard() {
@@ -43,7 +44,7 @@ export default function Dashboard() {
       setLoadingItems(true);
       const checkAuth = async () => {
         try {
-            if (!user && loading != true) router.push('/auth/signin');
+            if (!user && loading != true) router.push('/user/auth/signin');
         } catch (error) {
             console.error(`Error: ${error}`);
           } finally {
@@ -62,13 +63,25 @@ export default function Dashboard() {
   const getProjects = async () => {
     try {
       const { data, error } = await supabase
-        .from('projects')
-        .select('*')
-        .order('created_at', { ascending: false })
-        .eq('user_id', user?.id);
+                                          .from('projects')
+                                          .select('*')
+                                          .eq('user_id', user?.id)
+                                          .order('created_at', { ascending: false });
 
       if (error) throw error;
-      setProjects((data as Project[]) || []);
+      if (data) {
+        setProjects(data.map((p) => ({
+          id: p.project_id,
+          projectName: p.project_name,
+          description: p.description,
+          dueDate: p.due_date,
+          projectStatus: p.status,
+          priority: p.priority,
+          owner: p.owner,
+          tags: p.tags ? p.tags.split(',').map((t: string) => t.trim()) : [],
+          projectSlug: p.project_slug,
+        } as Project)));
+      }
     } catch (err) {
       console.error(err);
     }
@@ -142,7 +155,7 @@ export default function Dashboard() {
               <Card
                 key={`recent-${project.id}`}
                 className="transition-colors hover:border-primary/40"
-                onClick={() => router.push(`/projects/${project.id}`)}
+                onClick={() => router.push(`/projects/${project.projectSlug}`)}
               >
                 <CardHeader>
                   <CardTitle className="text-base">
@@ -243,7 +256,7 @@ export default function Dashboard() {
                 className="cursor-pointer transition-colors hover:border-primary/40"
                 onClick={() => {
                   setOpenedProject(project);
-                  router.push(`/projects/${project.id}`);
+                  router.push(`/projects/${project.projectSlug}`);
                 }}
               >
                 <CardHeader>

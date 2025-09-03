@@ -39,7 +39,7 @@ const items = [
   },
   {
     title: "Bookmarks",
-    url: "/pricing", // redirect to pricing if user not Pro
+    url: "/bookmarks", // redirect to pricing if user not Pro
     icon: Bookmark,
     isAvailable: true,
     isFree: false, // mark it as paid
@@ -49,7 +49,7 @@ const items = [
     title: "New Project",
     url: "/projects/new",
     icon: Search,
-    isAvailable: false,
+    isAvailable: true,
     isFree: true,
   },
   {
@@ -60,7 +60,7 @@ const items = [
     isFree: true,
   },
   {
-    title: "",
+    title: "Calendar",
     url: "/calendar",
     icon: Calendar,
     isAvailable: true,
@@ -74,11 +74,11 @@ const items = [
     isFree: true,
   },
   {
-    title: "Inbox",
-    url: "/inbox",
+    title: "KaamVerse Ai",
+    url: "/kv-ai",
     icon: Inbox,
-    isAvailable: true,
-    isFree: true,
+    isAvailable: false,
+    isFree: false,
   },
   {
     title: "Profile",
@@ -123,11 +123,16 @@ export function AppSidebar() {
           >
             <Link href={item.url} className="flex items-center gap-3 w-full">
               <item.icon className="h-5 w-5 text-gray-500 dark:text-gray-400" />
-              <span className="truncate">{item.title}</span>
+              <span className={`truncate ${item.isAvailable ? 'text-gray-700 dark:text-gray-200' : 'text-gray-500 dark:text-gray-500'}`}>{item.title}</span>              
 
               {item.isPro && (
                 <span className="ml-auto text-xs bg-yellow-500 text-white rounded px-2 py-0.5">
                   Pro
+                </span>
+              )}
+              {!item.isAvailable && (
+                <span className="ml-auto text-xs bg-gray-500 text-white rounded px-2 py-0.5">
+                  Coming Soon
                 </span>
               )}
             </Link>

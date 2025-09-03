@@ -15,8 +15,8 @@ import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { Button } from "@/components/ui/button"
 import supabase from "@/supabase/supabase.setup/db"
-import { User } from "@supabase/supabase-js"
 import { v4 as uuidv4 } from 'uuid';
+import { useAuth } from "@/components/user-provider"
 
 
 
@@ -28,7 +28,6 @@ interface FormErrors {
     dueDate: string;
     priority: string;
     status: string;
-    tags: string;
 }
 
 interface TouchedFields {
@@ -45,10 +44,10 @@ interface TouchedFields {
 export default function NewProject() {
 
     const [projectName, setProjectName] = useState<string | ''>('')
-    const [user, setUser] = useState<User | null>(null)
+    const { user, loading } = useAuth();
     const [projectDescription, setProjectDescription] = useState('')
     const [dueDate, setDueDate] = useState<Date | null>(null)
-    const [loading, setLoading] = useState(false);
+    const [loadingItems, setLoadingItems] = useState(false);
     const [assigned, setAssigned] = useState<string[]>([])
     const [owner, setOwner] = useState<string | ''>('');
     const [startDate, setStartDate] = useState<Date | null>(null);
@@ -68,7 +67,6 @@ export default function NewProject() {
         dueDate: '',
         priority: '',
         status: '',
-        tags: '',
     });
     
     const [touched, setTouched] = useState<TouchedFields>({
@@ -84,27 +82,6 @@ export default function NewProject() {
     
     // Check if form is valid
     const isValid = !Object.values(errors).some(error => error !== '');
-
-
-    useEffect(() => {
-        setLoading(true);
-        const Checkauth = async () => {
-            try {
-                const { data: { user } } = await supabase.auth.getUser();
-                if(!user) router.push('/login');
-                else setUser(user)
-            } catch (error) {
-                console.error(error);
-            } finally{
-                setLoading(false);
-            }
-        }
-
-        Checkauth();
-    }, [router]);
-
-    // ui skeleton 
-    // setTimeout(() => {}, 300);
 
     const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
@@ -130,7 +107,6 @@ export default function NewProject() {
             dueDate: '',
             priority: '',
             status: '',
-            tags: '',
         };
         setErrors(newErrors);
         
@@ -151,23 +127,23 @@ export default function NewProject() {
             });
             
             const uuid = uuidv4();
-            const { data, error } = await supabase
-              .from('projects')
-              .insert([
-                { project_id: uuid, user_id: user?.id,  project_name: projectName, description: projectDescription, start_date: startDate, due_date: dueDate, priority: priority, status: projectStatus, tags: tags.join(', '), project_slug: projectSlug, owner: user?.id },
-              ])
-              .select()
-            if(error?.message) {
-              router.push('/projects/new');
-              throw new Error(error.message);
-            } else {
-              console.log(data);
-              router.push(`/projects/${uuid}`)
+            try {
+              const { data, error } = await supabase
+                .from('projects')
+                .insert([
+                  { project_id: uuid, user_id: user?.id,  project_name: projectName, description: projectDescription, start_date: startDate, due_date: dueDate, priority: priority, status: projectStatus, project_slug: projectSlug, owner: user?.id },
+                ])
+                .select()
+              if(error) {
+                router.push('/projects/new');
+                throw error;
+              } else {
+                console.log(data);
+                router.push(`/dashboard`)
+              }
+            } catch (error) {
+              console.error('Error: ', error);
             }
-            // TODO: Implement actual form submission logic here
-            // For now, we'll just show an alert
-            
-            // alert('Project created successfully!');
         }
     }
 
@@ -203,7 +179,7 @@ export default function NewProject() {
       slugGenrator();
     },[projectName])
 
-    if(loading) {
+    if(loadingItems || loading) {
       return (
         <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-background to-muted/20 p-4">
                 <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>

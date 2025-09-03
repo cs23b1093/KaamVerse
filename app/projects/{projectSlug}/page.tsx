@@ -4,7 +4,6 @@ import { useRouter  } from "next/navigation"
 import { useState, useEffect } from "react" 
 import { toast } from "react-toastify"
 import supabase from "@/supabase/supabase.setup/db"
-import { useUser } from "@/components/user-provider"
 import { Card,
   CardContent,
   CardDescription,
@@ -13,16 +12,16 @@ import { Card,
   CardTitle,
 } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
-import { v4 as uuid4 } from 'uuid'
 import { Skeleton } from "@/components/ui/skeleton"
 import { useParams } from "next/navigation"
 import CreateNewCard from '@/components/create-new-card'
+import { useAuth } from '@/components/user-provider';
 
 type User = {
-    id: string;
-    full_name?: string | null;
-    avatar_url?: string | null;
-    email?: string | null;
+    id: string,
+    fullName: string | '',
+    email: string | '',
+    avatar_url: string | ''
 }
 
 type CardProps = {
@@ -33,68 +32,64 @@ type CardProps = {
     Comments?: {
         Comment: string;
         avatar_url: User["avatar_url"];
-        full_name: User["full_name"];
+        full_name: User["fullName"];
     }
     slug: string | null;
 }
 
 export default function ProjectId() {
-    const [error, setError] = useState<Error | null>(null);
-    const [userId, setUserId] = useState<string | null>(null);
-    const [loading, setLoading] = useState<boolean>(false);
+    const [loadingItems, setLoadingItems] = useState<boolean>(false);
     const router = useRouter();
     const [Cards, setCards] = useState<CardProps[]>([]);
-    const [checkingAuth, setCheckAuth] = useState<boolean>(false);
     const params = useParams();
-    const id = params.id;
+    const projectSlug = params.projectSlug
     const [clickedCreateNewCard, setClickedCreateNewCard] = useState<boolean>(false);
-
-    useEffect(() => {
-        const hash = window.location.hash;
-        if(hash.includes('access_token')) {
-            toast.success('Signed In Successfully');
-            router.push('/dashboard');
-            return;
-        }
-
-        const checkAuth = async () => {
-            try {
-                const { data: { session }, error: sessionError } = await supabase.auth.getSession();
-                if(sessionError) throw sessionError;
-                if(session) setUserId(session.user.id);
-            } catch (error) {
-                console.error("error: ", error);
-            } finally {
-                setCheckAuth(false);
-            }
-        }
-
-        router.push('/signin');
-    }, [router])
+    const { user, loading } = useAuth();
 
     useEffect(() => {
         getCards();
     })
     
+    useEffect(() => {
+        setLoadingItems(true)
+        const checkAuth = () => {
+            try {
+                if (!user && loading !== false) {
+                    toast.error('User not found!');
+                    router.push('/signin'); 
+                }
+            } catch (error) {
+                console.error('Error: ', error);
+            } finally {
+                setLoadingItems(false);
+            }
+        }
+
+        checkAuth();
+    }, [router, user, loading])
+
     const getCards = async () => {
-        setLoading(true);
+        setLoadingItems(true);
         try {
             const { data: cardsData, error: cardsError } = await supabase
                                             .from('cards')
                                             .select('*')
-                                            .eq('user_id', userId)
-                                            .eq('project_id', id)
+                                            .eq('user_id', user?.id)
+                                            .eq('project_slug', projectSlug)
                                             .order('created_at', { ascending: false });
             if(cardsError) throw cardsError;
-            if(cardsData?.length !== 0) setCards(cardsData);
+            if(cardsData?.length !== 0) {
+                setCards(cardsData);
+                toast.success('Card created successFully');
+            }
         } catch (error) {
             console.error("error: ", error);
         } finally {
-            setLoading(false);
+            setLoadingItems(false);
         }
     }
 
-    if(checkingAuth) {
+    if(loading) {
         return (
             <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-background to-muted/20 p-4">
                 <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
@@ -102,7 +97,7 @@ export default function ProjectId() {
         );
     }
 
-if (loading) {
+if (loadingItems) {
     return (
         <div className="flex items-center justify-center min-h-screen">
         <div className="w-full max-w-md space-y-4">

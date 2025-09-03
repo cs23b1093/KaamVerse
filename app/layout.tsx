@@ -6,25 +6,6 @@ import { HideOnPath } from "@/components/hide-on-path";
 import { NavGate } from "@/components/nav-gate";
 import { ThemeProvider } from "@/components/theme-provider"
 
-
-/*
-  Global shell
-
-  Ownership:
-  - Fonts + global CSS.
-  - Top-level chrome (navbar) visibility. Decision is purely client-side to
-    avoid SSR/CSR disagreement.
-
-  Strategy:
-  - Route gate first: hide chrome on explicit public routes (/signin, /login).
-  - Session gate next: only render chrome for authenticated sessions.
-  - Keep concerns decoupled; composition reads left-to-right and debugs easily.
-
-  Invariants:
-  - Do not add SSR conditionals for navbar visibility in this file.
-  - If adding more public routes, extend HideOnPath paths only.
-*/
-
 const geistSans = Geist({
   variable: "--font-geist-sans",
   subsets: ["latin"],
@@ -49,7 +30,7 @@ export default function RootLayout({
     <html lang="en">
       <ThemeProvider
             attribute="class"
-            defaultTheme="system"
+            defaultTheme="light"
             enableSystem
             disableTransitionOnChange
           >
