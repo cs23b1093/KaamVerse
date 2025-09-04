@@ -38,6 +38,7 @@ export function useAuth(): UseAuth {
     const initSession = async () => {
       setLoading(true);
       const { data, error } = await supabase.auth.getSession();
+      console.log(data?.session);
       if (!error) {
         setSession(data.session ?? null);
         setUser(mapToCustomUser(data.session));

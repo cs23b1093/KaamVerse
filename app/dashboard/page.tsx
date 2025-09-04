@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { useParams, useRouter } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import { Skeleton } from '@/components/ui/skeleton';
 import supabase from '@/supabase/supabase.setup/db';
 import { Clock, Plus, Search } from 'lucide-react';
@@ -17,6 +17,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useAuth } from '@/components/user-provider';
+import { catcheHandler } from '@/app/api/getProjects/route'
 
 type Project = {
   id: string;
@@ -62,15 +63,12 @@ export default function Dashboard() {
 
   const getProjects = async () => {
     try {
-      const { data, error } = await supabase
-                                          .from('projects')
-                                          .select('*')
-                                          .eq('user_id', user?.id)
-                                          .order('created_at', { ascending: false });
+      const value = await catcheHandler();
+      if (!value) throw new Error('projects not found!');
+      const data = value.json();
 
-      if (error) throw error;
       if (data) {
-        setProjects(data.map((p) => ({
+        setProjects(data?.map((p) => ({
           id: p.project_id,
           projectName: p.project_name,
           description: p.description,
